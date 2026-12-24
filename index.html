@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>School Website Demo</title>
+<meta name="claude:search" content="A demo school website with admission form, fees reminder, attendance, result and notice screens. Written in Hinglish with a white and royal blue mobile design.">
+<style>
+:root{color-scheme:light;--bg:#f3f4fa;--card:#fff;--ink:#12154a;--mut:#666b8c;--blue:#2424c8;--on:#fff;--line:#dfe1ee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1024;--card:#1a1c38;--ink:#eef0ff;--mut:#a5a9cc;--blue:#5b5cf0;--line:#30335a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1024;--card:#1a1c38;--ink:#eef0ff;--mut:#a5a9cc;--blue:#5b5cf0;--line:#30335a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:800}
+.hero{background:var(--blue);color:var(--on);border-radius:16px;padding:22px}
+.hero h1{margin:0 0 10px;font-size:1.8rem}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 4px;cursor:pointer}
+nav button{font-size:.72rem}nav span{display:block;font-size:1.4rem}
+nav button[aria-pressed=true],.main{background:var(--blue);color:var(--on);border-color:var(--blue)}
+section{background:var(--card);border-radius:16px;padding:18px}
+h2{margin:0 0 8px}
+input,select,textarea{width:100%;font:inherit;padding:11px;margin:5px 0;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.main,.btn{display:block;width:100%;text-align:center;margin-top:8px;font-weight:700;text-decoration:none}
+label.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+label input{width:22px}
+table{width:100%;border-collapse:collapse}td{padding:7px 0;border-bottom:1px solid var(--line)}
+small{color:var(--mut)}
+</style></head><body><main>
+<header><div>🎓 Bal Gyan Niketan Inter College<br><small>Basta (Bijnor)</small></div><small>Demo</small></header>
+<div class="hero"><small style="color:inherit">Admissions open</small><h1>Session 2027–28</h1><p style="margin:0 0 10px">Class 6th se 12th tak</p><button id="apply">Apply Now</button></div>
+<nav id="nav"></nav>
+<section id="view" aria-live="polite"></section>
+<p><small>Ye demo hai, school ki official website nahi. Koi data save ya apne-aap send nahi hota.</small></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const wa=(t,to='',label='WhatsApp par bhejein')=>`<a class="btn main" target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(t)}">${label}</a>`;
+const SHEET_URL='';
+const opts=a=>a.map(x=>`<option>${x}</option>`).join('');
+async function attendance(){
+ const c=$('c').value,r=$('r').value;
+ if(!SHEET_URL)return '<p>Attendance sheet abhi judi nahi hai.</p>';
+ try{
+  const res=await fetch(SHEET_URL,{cache:'no-store'});
+  if(!res.ok)throw 0;
+  const rows=(await res.text()).split(/\r?\n/).map(l=>l.split(',').map(x=>x.trim()));
+  const col=rows[0].indexOf(c),date=(rows[1]||[])[col],row=rows.find((x,i)=>i>1&&x[0]===r);
+  const v=((row||[])[col]||'').toUpperCase();
+  if(col<1||!date||(v!=='P'&&v!=='A'))return '<p>Attendance abhi bhari nahi gayi.</p>';
+  return `<p>Date: <b>${esc(date)}</b><br>Class ${c}, Roll ${r}</p><p><b>${v==='P'?'✅ Present (school aaya)':'❌ Absent (school nahi aaya)'}</b></p>`;
+ }catch{return '<p>Abhi check nahi ho paya. Ye school ki hosted website par chalega.</p>'}
+}
+const tabs={
+Admission:['📋',`<h2>Admission Form</h2><input id="s" placeholder="Student ka naam"><select id="c" aria-label="Class"><option value="">Class chunein</option><option>6th</option><option>7th</option><option>8th</option><option>9th</option><option>10th</option><option>11th</option><option>12th</option></select><button class="main" id="go">Submit</button><div id="out"></div>`,()=>{
+ const s=$('s').value.trim(),c=$('c').value.trim();
+ if(!s||!c)return 'Naam aur class dono bharein.';
+ const no='APP-'+String(Date.now()).slice(-6);
+ const m=`Admission ke liye aavedan. Student: ${s}, Class: ${c}, Application No: ${no}`;
+ return `<p>${esc(m)}</p><p><b>Form bhejne ke liye neeche button dabayein, phir WhatsApp mein Send karein.</b></p>${wa(m,'919149032857','School ko WhatsApp karein')}`}],
+Fees:['₹',`<h2>Fees Reminder</h2><input id="s" placeholder="Student ka naam"><input id="a" type="number" min="1" placeholder="Fees amount (₹)"><button class="main" id="go">Message banayein</button><div id="out"></div>`,()=>{
+ const s=$('s').value.trim(),a=$('a').value;
+ if(!s||!(a>0))return 'Naam aur sahi amount bharein.';
+ const m=`Namaste! ${s} ki ₹${a} fees due hai. Kripya school office mein jama karein.`;
+ return `<p>${esc(m)}</p>${wa(m)}`}],
+Attendance:['✅',`<h2>Attendance</h2><label>Class<select id="c">${opts(['6th','7th','8th','9th','10th','11th','12th'])}</select></label><label>Roll number<select id="r">${opts(Array.from({length:50},(_,i)=>i+1))}</select></label><button class="main" id="go">Check karein</button><div id="out"></div>`,attendance],
+Result:['📄',`<h2>Annual Result</h2><input id="r" inputmode="numeric" placeholder="Roll number (demo: 101)"><button class="main" id="go">View Result</button><div id="out"></div>`,()=>
+ $('r').value.trim()!=='101'?'<p>Result nahi mila. Demo ke liye 101 likhein.</p>':`<table>${[['English','A+'],['Maths','A'],['Science','A+'],['Hindi','A']].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table><p><b>PASS</b> (sample result)</p>`],
+Notice:['📢',`<h2>New Notice</h2><textarea id="t" rows="3" placeholder="Jaise: Kal school band rahega"></textarea><button class="main" id="go">Notice banayein</button><div id="out"></div>`,()=>{
+ const t=$('t').value.trim();
+ return t?`<p>📢 ${esc(t)}</p>${wa(t)}`:'Pehle notice likhein.'}]
+};
+function show(k){
+ $('view').innerHTML=tabs[k][1];
+ $('go').onclick=async()=>{const o=$('out');o.textContent='Ruko...';o.innerHTML=await tabs[k][2]()};
+ [...$('nav').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+}
+for(const k in tabs){const b=document.createElement('button');b.dataset.k=k;b.innerHTML=`<span>${tabs[k][0]}</span>${k}`;b.onclick=()=>show(k);$('nav').append(b)}
+$('apply').onclick=()=>{show('Admission');$('view').scrollIntoView()};
+show('Admission');
+</script></body></html>
